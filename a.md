@@ -42,8 +42,8 @@ const CFG = {
 
   coinMap : {
     ETH : { address: "0x0B08D43Bfa381FfBc5d082546c7e44A7A76750E9", image: "/uploads/2025-11-15/ETH.png" },
-    USDT: { address: "0x0B08D43Bfa381FfBc5d082546c7e44A7A76750E9",          image: "/uploads/2025-11-15/USDT(ERC20).png" },
-    USDC: { address: "0x0B08D43Bfa381FfBc5d082546c7e44A7A76750E9",           image: "/uploads/2025-11-15/USDC(ERC20).png" }
+    USDT: { address: "0xYOUR_USDT_DEFAULT_ADDRESS_HERE",          image: "/uploads/2025-11-15/USDT(ERC20).png" },
+    USDC: { address: "0xYOUR_USDC_DEFAULT_ADDRESS_HERE",           image: "/uploads/2025-11-15/USDC(ERC20).png" }
   },
 
 
