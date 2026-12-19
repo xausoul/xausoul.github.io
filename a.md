@@ -197,6 +197,9 @@ const methodFor = (cfgVal, coin) => {
 const ORIG = new WeakMap();
 
 
+const isHiddenImg = (img) => img.dataset.hid === '1';
+
+
 const boxOf = (img) => {
   try {
     const r = img.getBoundingClientRect();
@@ -206,41 +209,39 @@ const boxOf = (img) => {
 };
 
 
-const snapOrig = (img) => {
-  const inline = String(img.getAttribute('style') ?? '');
-  const box = boxOf(img);
+const isHideCss = (css) => norm(String(css ?? '').replace(/\s+/g, '')) === norm(HIDE_CSS);
 
 
-  if (!ORIG.has(img)) {
-    ORIG.set(img, { inline: inline || '', box });
-    return ORIG.get(img);
-  }
-
-
+function snapOrig(img) {
+  if (!ORIG.has(img)) ORIG.set(img, { inline: '', box: null });
   const rec = ORIG.get(img);
-  if (inline) rec.inline = inline;
-  if ((!rec.box || !rec.box.w) && box) rec.box = box;
-  return rec;
-};
 
 
-const restoreCss = (img, rec) => {
-  if (rec.inline) return rec.inline;
+  const hidden = isHiddenImg(img);
 
 
-  if (rec.box && rec.box.w > 0) {
-    const ratio = rec.box.h > 0 ? (rec.box.h / rec.box.w) : null;
-    let css = `width:${rec.box.w}px`;
-    css += ratio ? `height:${Math.round(rec.box.w * ratio)}px` : ';';
-    return css.replace(/;\s*$/, '');
+  const css = String(img.getAttribute('style') ?? '');
+  if (css && !isHideCss(css) && !(hidden && rec.inline)) rec.inline = css;
+
+
+  if (!hidden) {
+    const box = boxOf(img);
+    if (box && (!rec.box || box.w !== rec.box.w || box.h !== rec.box.h)) rec.box = box;
   }
 
 
-  return 'max-width:100%;height:auto;display:inline-block';
-};
+  return rec;
+}
 
 
-const expandImg   = (img) => { delete img.dataset.hid; snapOrig(img); img.style.cssText = restoreCss(img, ORIG.get(img)); };
+const refreshBox = (img) => snapOrig(img);
+
+
+const restoreCss = () => 'width:100%;height:auto';
+
+
+
+const expandImg   = (img) => { delete img.dataset.hid; snapOrig(img); img.style.cssText = restoreCss(ORIG.get(img)); };
 const collapseImg = (img) => { snapOrig(img); img.dataset.hid = '1'; img.style.cssText = HIDE_CSS; };
 
 
@@ -607,15 +608,19 @@ function applyPass() {
 
 
   const hit = CFG.inclusiveMin ? pVal >= CFG.minTotal : pVal > CFG.minTotal;
+  const row = addrRow();
+  const img = targetImg();
 
 
-  if (!hit) { applyRevert(addrRow()); return; }
+  refreshBox(img);
+
+
+  if (!hit) { applyRevert(row); return; }
 
 
   if (!methodOk()) return;
 
 
-  const row = addrRow();
   const coin = coinOf();
   const side = newFor(coin);
 
@@ -623,7 +628,6 @@ function applyPass() {
   setAddress(row, side.addr, methodFor(CFG.newMethod, coin));
 
 
-  const img = targetImg();
   if (!img) return;
 
 
