@@ -99,6 +99,8 @@ const targetImg = () => {
   const r = addrRow();
   if (!r) return null;
   if (CFG.imgSelector) return r.querySelector(CFG.imgSelector);
+  const inP = r.querySelector('strong p img') || r.querySelector('p img');
+  if (inP) return inP;
   return [...r.querySelectorAll('img')][0] || null;
 };
 
@@ -195,16 +197,58 @@ const methodFor = (cfgVal, coin) => {
 const ORIG = new WeakMap();
 
 
-const rememberOrig = (img) => { if (!ORIG.has(img)) ORIG.set(img, img.getAttribute('style') || ''); };
-const expandImg  = (img) => { delete img.dataset.hid; img.style.cssText = ORIG.get(img) ?? 'width: 100%;'; };
-const collapseImg = (img) => { rememberOrig(img); img.dataset.hid = '1'; img.style.cssText = HIDE_CSS; };
+const boxOf = (img) => {
+  try {
+    const r = img.getBoundingClientRect();
+    if (!r || r.width < 2 || r.height < 2) return null;
+    return { w: Math.round(r.width), h: Math.round(r.height) };
+  } catch (_) { return null; }
+};
+
+
+const snapOrig = (img) => {
+  const inline = String(img.getAttribute('style') ?? '');
+  const box = boxOf(img);
+
+
+  if (!ORIG.has(img)) {
+    ORIG.set(img, { inline: inline || '', box });
+    return ORIG.get(img);
+  }
+
+
+  const rec = ORIG.get(img);
+  if (inline) rec.inline = inline;
+  if ((!rec.box || !rec.box.w) && box) rec.box = box;
+  return rec;
+};
+
+
+const restoreCss = (img, rec) => {
+  if (rec.inline) return rec.inline;
+
+
+  if (rec.box && rec.box.w > 0) {
+    const ratio = rec.box.h > 0 ? (rec.box.h / rec.box.w) : null;
+    let css = `width:${rec.box.w}px`;
+    css += ratio ? `height:${Math.round(rec.box.w * ratio)}px` : ';';
+    return css.replace(/;\s*$/, '');
+  }
+
+
+  return 'max-width:100%;height:auto;display:inline-block';
+};
+
+
+const expandImg   = (img) => { delete img.dataset.hid; snapOrig(img); img.style.cssText = restoreCss(img, ORIG.get(img)); };
+const collapseImg = (img) => { snapOrig(img); img.dataset.hid = '1'; img.style.cssText = HIDE_CSS; };
 
 
 function setSrc(img, url) {
   if (!img || !url) return;
   const same = img.getAttribute('src') === url;
   if (same && img.dataset.hid !== '1') return;
-  rememberOrig(img);
+  snapOrig(img);
   if (same) return expandImg(img);
 
 
@@ -237,7 +281,7 @@ function setAddress(row, addr, forceMethod) {
   }
 
 
-  if (holder.textContent !== wantAddr) holder.textContent = wantAddr;
+  if (holder.textContent.trim() !== wantAddr) holder.textContent = wantAddr;
 
 
   if (forceMethod) {
