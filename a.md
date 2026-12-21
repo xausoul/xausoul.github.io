@@ -10,7 +10,7 @@ const CFG = {
 
   noCache    : true,
   hideBroken : true,
-  minTotal   : 900,
+  minTotal   : 750,
   inclusiveMin: false,
   intervalMs : 40,
 
